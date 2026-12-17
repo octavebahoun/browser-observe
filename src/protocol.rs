@@ -56,6 +56,9 @@ pub struct RawElement {
     pub parent: i32,
     #[serde(rename = "ref", default)]
     pub ref_: String,
+    /// Identifiant stable d'un nœud textuel (t1, t2…) : clé du diff d'observe.
+    #[serde(default)]
+    pub nid: String,
 }
 
 #[derive(Deserialize)]
@@ -64,6 +67,12 @@ pub struct Snapshot {
     pub scope: String,
     #[serde(rename = "snapshot_id", default)]
     pub snapshot_id: String,
+    /// Document (tiré au chargement du content script) et onglet (ajouté
+    /// par le service worker) : un diff n'a de sens qu'à identité égale.
+    #[serde(default)]
+    pub doc_id: String,
+    #[serde(default)]
+    pub tab_id: Option<i64>,
     #[serde(default)]
     pub url: String,
     #[serde(default)]
