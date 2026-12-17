@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { margin: 0; }
+      label {
+        display: block;
+        padding: 8px 10px 0;
+        font: 12px sans-serif;
+      }
+      pre {
+        width: 480px;
+        max-height: 480px;
+        overflow: auto;
+        margin: 0;
+        padding: 10px;
+        font: 12px/1.5 monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .actbar {
+        padding: 8px 10px;
+        border-top: 1px solid #ccc;
+        font: 12px sans-serif;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <label>
+      Zone observée :
+      <select id="scope">
+        <option value="viewport" selected>Écran visible</option>
+        <option value="full_page">Page complète</option>
+      </select>
+    </label>
+    <pre id="out">Observation…</pre>
+    <img id="shot" alt="" style="display:none;max-width:480px" />
+    <div class="actbar">
+      <span>Action :</span>
+      <select id="act-action">
+        <option value="click">click</option>
+        <option value="hover">hover</option>
+        <option value="scroll">scroll</option>
+        <option value="fill">fill</option>
+        <option value="press">press</option>
+        <option value="select">select</option>
+        <option value="check">check</option>
+        <option value="goto">goto</option>
+        <option value="back">back</option>
+        <option value="forward">forward</option>
+        <option value="reload">reload</option>
+        <option value="waitFor">waitFor</option>
+        <option value="listTabs">listTabs</option>
+        <option value="openTab">openTab</option>
+        <option value="switchTab">switchTab</option>
+        <option value="closeTab">closeTab</option>
+        <option value="dragAndDrop">dragAndDrop</option>
+        <option value="doubleClick">doubleClick</option>
+        <option value="rightClick">rightClick</option>
+        <option value="uploadFile">uploadFile</option>
+        <option value="getText">getText</option>
+        <option value="getAttribute">getAttribute</option>
+        <option value="find">find</option>
+        <option value="extract">extract</option>
+        <option value="screenshot">screenshot</option>
+        <option value="clickAt">clickAt</option>
+        <option value="moveTo">moveTo</option>
+      </select>
+      <label>Ref : <input id="act-ref" size="6" placeholder="e12" /></label>
+      <label>dy/Y : <input id="act-dy" size="5" value="600" /></label>
+      <label>X : <input id="act-x" size="5" value="100" /></label>
+      <label>Cible : <input id="act-ref2" size="6" placeholder="e9" /></label>
+      <label>Texte/touche : <input id="act-text" size="14" placeholder="contenu, touche ou URL" /></label>
+      <label><input type="checkbox" id="act-checked" checked /> coché (check)</label>
+      <button id="act-run">Exécuter</button>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
