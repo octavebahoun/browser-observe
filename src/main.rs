@@ -1,17 +1,31 @@
 // browser-observe-host : hôte natif Chromium (Native Messaging, stdio).
-// Boucle de trames uniquement ; le protocole est dans protocol.rs,
-// le framing dans framing.rs, les rôles dans roles.rs,
-// l'assemblage observe dans observe.rs.
+// Deux modes, choisis par la première trame reçue :
+// - popup (sendNativeMessage) : une requête observe/read_file → une réponse ;
+// - pont (le service worker envoie bridge_hello par connectNative) :
+//   l'hôte ouvre le serveur TCP local (127.0.0.1:8766) et relaie chaque
+//   requête au service worker, qui pilote chrome.tabs et les pages.
+// framing.rs (trames), protocol.rs (JSON), roles.rs, observe.rs (arbre),
+// files.rs, find.rs, base64.rs, config.rs, actions.rs (catalogue), bridge.rs
+// (Native Messaging ↔ commandes), router.rs (requêtes), server.rs (TCP).
 
+mod actions;
+mod base64;
+mod bridge;
+mod config;
 mod files;
+mod find;
 mod framing;
 mod observe;
 mod protocol;
 mod roles;
+mod router;
+mod server;
 
-use serde_json::json;
+use serde_json::{json, Value};
+use std::io;
+use std::sync::Arc;
 
-fn dispatch(req: &protocol::Request) -> serde_json::Value {
+fn dispatch(req: &protocol::Request) -> Value {
     match req.kind.as_str() {
         "observe" => match &req.page {
             Some(p) => observe::build_observe(p),
@@ -25,15 +39,61 @@ fn dispatch(req: &protocol::Request) -> serde_json::Value {
     }
 }
 
+fn answer(buf: &[u8]) -> Value {
+    match serde_json::from_slice::<protocol::Request>(buf) {
+        Ok(req) => dispatch(&req),
+        Err(e) => json!({"type": "error", "ok": false, "error": format!("JSON invalide: {e}")}),
+    }
+}
+
+fn run_bridge(addr: String) -> ! {
+    let bridge = Arc::new(bridge::Bridge::new(io::stdout()));
+    let b = bridge.clone();
+    std::thread::spawn(move || {
+        let listener = server::bind_retry(&addr, |e| {
+            eprintln!("[browser-observe] {e}");
+            b.send(&json!({"type": "bridge_status", "ok": false, "addr": addr, "error": e}));
+        });
+        eprintln!("[browser-observe] pont TCP sur {addr}");
+        b.send(&json!({"type": "bridge_status", "ok": true, "addr": addr}));
+        server::serve(listener, b);
+    });
+    let k = bridge.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(bridge::KEEPALIVE);
+        k.send(&json!({"type": "keepalive"}));
+    });
+    bridge::read_loop(bridge, io::stdin());
+    // stdin fermé : le service worker a coupé le port, on libère le port TCP.
+    std::process::exit(0)
+}
+
 fn main() {
-    let mut stdin = std::io::stdin().lock();
-    let mut stdout = std::io::stdout().lock();
-    while let Some(buf) = framing::read_frame(&mut stdin) {
-        let resp = match serde_json::from_slice::<protocol::Request>(&buf) {
-            Ok(req) => dispatch(&req),
-            Err(e) => json!({"type": "error", "ok": false, "error": format!("JSON invalide: {e}")}),
-        };
-        let bytes = serde_json::to_vec(&resp).unwrap();
+    let args: Vec<String> = std::env::args().collect();
+    let addr = config::listen_addr(&args, std::env::var("BROWSER_OBSERVE_ADDR").ok());
+    let mut stdin = io::stdin();
+    let Some(first) = framing::read_frame(&mut stdin) else {
+        return;
+    };
+    let hello = serde_json::from_slice::<Value>(&first)
+        .ok()
+        .and_then(|v| {
+            v.get("type")
+                .and_then(|t| t.as_str())
+                .map(|t| t == "bridge_hello")
+        })
+        .unwrap_or(false);
+    if hello {
+        run_bridge(addr);
+    }
+    let mut stdout = io::stdout();
+    let mut buf = first;
+    loop {
+        let bytes = serde_json::to_vec(&answer(&buf)).unwrap_or_default();
         framing::write_frame(&mut stdout, &bytes);
+        match framing::read_frame(&mut stdin) {
+            Some(b) => buf = b,
+            None => break,
+        }
     }
 }

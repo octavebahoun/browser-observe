@@ -37,6 +37,9 @@ pub struct RawElement {
     pub name: String,
     #[serde(default)]
     pub href: String,
+    /// Valeur courante d'un champ (jamais celle d'un mot de passe).
+    #[serde(default)]
+    pub value: String,
     #[serde(default)]
     pub text: String,
     #[serde(default)]

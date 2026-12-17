@@ -14,11 +14,21 @@ pub enum Kind {
 
 const CONTAINER_TAGS: &[&str] = &[
     "nav", "header", "footer", "main", "section", "article", "aside", "ul", "ol", "form", "table",
+    "iframe",
 ];
 
 const CONTAINER_ROLES: &[&str] = &[
-    "navigation", "banner", "contentinfo", "complementary", "region", "main", "article",
-    "list", "form", "search",
+    "navigation",
+    "banner",
+    "contentinfo",
+    "complementary",
+    "region",
+    "main",
+    "article",
+    "list",
+    "group",
+    "form",
+    "search",
 ];
 
 pub fn kind(el: &RawElement) -> Kind {
@@ -58,6 +68,7 @@ pub fn implicit_role(el: &RawElement) -> String {
         "ul" | "ol" => "list".into(),
         "form" => "form".into(),
         "table" => "table".into(),
+        "iframe" => "iframe".into(),
         "input" => match el.input_type.as_str() {
             "button" | "submit" | "reset" | "image" => "button".into(),
             "checkbox" => "checkbox".into(),
@@ -65,6 +76,7 @@ pub fn implicit_role(el: &RawElement) -> String {
             "search" => "searchbox".into(),
             "range" => "slider".into(),
             "number" => "spinbutton".into(),
+            "file" => "file".into(),
             _ => "textbox".into(),
         },
         _ => "text".into(),

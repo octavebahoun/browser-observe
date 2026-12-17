@@ -29,6 +29,8 @@ struct OutNode {
     #[serde(skip_serializing_if = "String::is_empty")]
     href: String,
     #[serde(skip_serializing_if = "String::is_empty")]
+    value: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
     text: String,
     #[serde(skip_serializing_if = "is_zero")]
     level: u8,
@@ -79,10 +81,18 @@ fn build(
     let child_covered = covered || self_covers;
     let mut child_outs: Vec<OutNode> = Vec::new();
     for &c in &children[idx] {
-        child_outs.extend(build(c, els, children, sub_view, full_scope, child_covered, ctx));
+        child_outs.extend(build(
+            c,
+            els,
+            children,
+            sub_view,
+            full_scope,
+            child_covered,
+            ctx,
+        ));
     }
-    let emit_self = (own || (k == Kind::Container && !child_outs.is_empty()))
-        && !(covered && k == Kind::Text);
+    let emit_self =
+        (own || (k == Kind::Container && !child_outs.is_empty())) && !(covered && k == Kind::Text);
     if !emit_self {
         return child_outs; // parent transparent : les enfants sont promus
     }
@@ -92,22 +102,47 @@ fn build(
     }
     ctx.count += 1;
     let with_ref = matches!(k, Kind::Interactive | Kind::Container);
-    let ref_ = if with_ref { el.ref_.clone() } else { String::new() };
+    let ref_ = if with_ref {
+        el.ref_.clone()
+    } else {
+        String::new()
+    };
     if !ref_.is_empty() {
         ctx.refs += 1;
     }
     let node = OutNode {
         ref_,
-        id: if with_ref { el.id.clone() } else { String::new() },
+        id: if with_ref {
+            el.id.clone()
+        } else {
+            String::new()
+        },
         role: implicit_role(el),
-        name: if k == Kind::Interactive { el.name.clone() } else { String::new() },
-        href: if k == Kind::Interactive { el.href.clone() } else { String::new() },
+        name: if matches!(k, Kind::Interactive | Kind::Container) {
+            el.name.clone()
+        } else {
+            String::new()
+        },
+        href: if k == Kind::Interactive {
+            el.href.clone()
+        } else {
+            String::new()
+        },
+        value: if k == Kind::Interactive {
+            el.value.clone()
+        } else {
+            String::new()
+        },
         text: match k {
             Kind::Heading | Kind::Paragraph | Kind::Text => el.text.clone(),
             _ => String::new(),
         },
         level: if k == Kind::Heading { el.level } else { 0 },
-        disabled: if k == Kind::Interactive { Some(el.disabled) } else { None },
+        disabled: if k == Kind::Interactive {
+            Some(el.disabled)
+        } else {
+            None
+        },
         states: if k == Kind::Interactive && !el.states.is_empty() {
             Some(el.states.clone())
         } else {
@@ -140,15 +175,20 @@ pub fn build_observe(page: &Snapshot) -> serde_json::Value {
     // Les parents précèdent les enfants (ordre du document) : on remonte.
     let mut sub_view = vec![false; n];
     for i in (0..n).rev() {
-        sub_view[i] = els[i].in_viewport
-            || els[i].partial
-            || children[i].iter().any(|&c| sub_view[c]);
+        sub_view[i] =
+            els[i].in_viewport || els[i].partial || children[i].iter().any(|&c| sub_view[c]);
     }
 
-    let mut ctx = Ctx { count: 0, refs: 0, truncated: false };
+    let mut ctx = Ctx {
+        count: 0,
+        refs: 0,
+        truncated: false,
+    };
     let mut elements: Vec<OutNode> = Vec::new();
     for &r in &roots {
-        elements.extend(build(r, els, &children, &sub_view, full_scope, false, &mut ctx));
+        elements.extend(build(
+            r, els, &children, &sub_view, full_scope, false, &mut ctx,
+        ));
     }
 
     json!({
