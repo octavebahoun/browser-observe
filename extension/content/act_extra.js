@@ -15,6 +15,22 @@ function resolveRef(msg, action) {
   return { el: r.el };
 }
 
+// Texte visible de la page entière : document, iframes de même origine
+// et Shadow DOM ouverts (innerText seul ignore les deux derniers).
+function boDeepText(doc, depth) {
+  const d = depth || 0;
+  let t = actTextOf(doc.body || doc.documentElement);
+  if (d > 4) return t;
+  for (const host of doc.querySelectorAll("*")) {
+    if (host.shadowRoot) t += " " + collapseWs(host.shadowRoot.textContent || "");
+    if (host.tagName === "IFRAME") {
+      const fd = __boFrameDoc(host);
+      if (fd && fd.body) t += " " + boDeepText(fd, d + 1);
+    }
+  }
+  return t;
+}
+
 function boFindByName(name) {
   const needle = collapseWs(name).toLowerCase();
   const sel = 'a[href],button,input,textarea,select,[role],[tabindex]';
@@ -38,7 +54,7 @@ function waitForElement(msg) {
   };
   const satisfied = (el) => {
     if (pageText) {
-      const has = actTextOf(document.body).includes(msg.text);
+      const has = boDeepText(document).includes(msg.text);
       return state === "hidden" ? !has : has;
     }
     if (state === "hidden") return !el || !el.isConnected || el.getClientRects().length === 0;
@@ -163,7 +179,9 @@ function getTextEl(msg) {
     return Object.assign({ ok: true, action: "getText", selector: msg.selector }, boTextAndValue(el));
   }
   if (!msg.ref) {
-    return { ok: true, action: "getText", text: actTextOf(document.body).slice(0, 4000), page: true };
+    const max = typeof msg.max === "number" ? msg.max : 20000;
+    const all = boDeepText(document);
+    return { ok: true, action: "getText", text: all.slice(0, max), page: true, length: all.length, truncated: all.length > max };
   }
   const r = resolveRef(msg, "getText");
   if (r.result) return r.result;
