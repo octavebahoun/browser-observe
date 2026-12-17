@@ -38,7 +38,7 @@ client TCP ──ligne JSON──▶ hôte Rust ──Native Messaging──▶ 
 | type | rôle |
 |---|---|
 | `ping` | test de vie → `{"type":"pong","server":"browser-observe"}` |
-| `observe` | arbre texte de l'onglet actif (`scope` : `viewport` par défaut, `full_page`) |
+| `observe` | arbre texte de l'onglet actif (`scope` : `viewport` par défaut, `full_page`) ; `since_snapshot_id` : seulement les changements |
 | `act` | une action (`"action":"click"`…) |
 | `find`, `click`, `goto`… | raccourci : `{"type":"click","ref":"e3"}` = `{"type":"act","action":"click","ref":"e3"}` |
 | `read_file` | lit un fichier local (base64), comme pour le popup |
@@ -79,6 +79,105 @@ Un champ obligatoire manquant est refusé par l'hôte avant d'aller au navigateu
   apparaît avec un texte `[iframe d'une autre origine (hôte) : contenu inaccessible]`.
 - Avant le snapshot, l'onglet doit être chargé et les content scripts prêts
   (réinjectés si besoin) : pas de « Receiving end does not exist ».
+
+## observe différentiel : `since_snapshot_id` (branche feat/observe-differentiel)
+
+    {"type":"observe","scope":"full_page","since_snapshot_id":"sudbex2"}
+
+Chaque `observe` (avec ou sans `since_snapshot_id`) est mis en cache dans
+l'hôte Rust (`src/diff.rs`, 32 derniers snapshots, LRU), aplati et indexé par
+identifiant stable. Avec `since_snapshot_id`, l'hôte renvoie seulement ce qui
+a changé depuis ce snapshot. Sans le champ, la réponse est le complet habituel
+(`"mode":"full"` en plus) : rien ne change pour les clients existants.
+
+Identité et identifiants (nouveaux champs, tous rétrocompatibles) :
+
+- `ref` (`e1, e2…`) : interactifs et conteneurs, inchangé (cibles d'action).
+- `tid` (`t1, t2…`) : nœuds textuels (titres, paragraphes, textes). Stable
+  tant que l'élément reste dans la page (WeakMap `__boTids` à part, jamais dans
+  `__boRefs` : ce n'est pas une cible d'action, `refCount` ne le compte pas).
+- `doc_id` : tiré une fois au chargement du content script. Rechargement,
+  navigation, `goto` vers la même URL ou retour arrière : nouveau `doc_id`.
+- `tab_id` : posé par le service worker (`chrome.tabs`) ; présent dans chaque
+  `observe_result`.
+- Nœud sans `ref` ni `tid` (texte d'iframe d'une autre origine) : clé
+  structurelle `key` = parent/rôle+rang.
+
+Réponse diff (vraie réponse, ouverture de la modale de l'atelier) :
+
+    {"type":"observe_result","ok":true,"mode":"diff","scope":"full_page",
+     "snapshot_id":"s3tww1a","base_snapshot_id":"sudbex2",
+     "tab_id":274143309,"doc_id":"dmxrka36xgj8for","unchanged":false,
+     "added":[{"ref":"e47","role":"dialog","id":"modal","name":"Préférences","disabled":false,
+               "parent":null,"index":2,"children":[
+        {"tid":"t40","role":"heading","level":3,"text":"Préférences"},
+        {"ref":"e48","role":"checkbox","id":"dark","name":"Thème sombre","disabled":false},
+        {"ref":"e49","role":"button","id":"close-modal","name":"Fermer","disabled":false}]}],
+     "diff_stats":{"diff_us":87,"added_count":4,"modified_count":0,"removed_count":0,
+                   "full_bytes":6308,"diff_bytes":627}}
+
+- `added` : sous-arbres apparus, avec `parent` (ref/tid du parent, `null` à la
+  racine) et `index` (rang parmi les enfants du parent). Un nœud existant déplacé
+  dans un nouveau conteneur n'est pas répété : il est dans `modified` avec `parent`.
+- `modified` : identifiant + champs changés seulement
+  (`{"ref":"e12","value":"alice@"}`, `{"tid":"t2","text":"…"}`) ; un champ disparu
+  vaut `null` (`"states":null`, `"partiallyVisible":null`).
+- `removed` : identifiants disparus (`["e47","e48","t40"]`).
+- `url`, `title`, `viewport` : présents seulement s'ils ont changé.
+  Listes vides omises.
+- `unchanged:true` : rien n'a bougé (ni nœud, ni url, titre, viewport).
+- Enchaîner : passer le `snapshot_id` de la dernière réponse (diff ou complet).
+
+Repli automatique vers un complet (`"mode":"full"`, `fallback_reason`,
+`base_snapshot_id`), le client n'est jamais désynchronisé :
+
+| fallback_reason | quand |
+|---|---|
+| `unknown_snapshot` | id absent du cache (inconnu ou évincé) |
+| `tab_changed` | la base vient d'un autre onglet |
+| `document_changed` | autre `doc_id` : reload, navigation, même URL rechargée, back |
+| `scope_changed` | `viewport` ↔ `full_page` |
+| `diff_too_large` | diff sérialisé ≥ complet sérialisé : le diff ne coûte jamais plus |
+
+Le diff ne fait pas gagner de temps : la page collecte toujours tout (le diff
+est calculé dans l'hôte, entre deux snapshots complets). Il fait gagner des tokens.
+
+### Mesures réelles (17/12/2026, Chrome for Testing, `tiktoken o200k_base` sur la réponse exacte)
+
+Script : `browser-observe-tests/diff/diff_live.py` (résultats `live-results.json`).
+Latence = aller-retour TCP côté client ; `diff_us` = calcul du diff en Rust (release).
+
+| scénario | complet | diff | diff_us | aller-retour diff / complet |
+|---|---|---|---|---|
+| atelier : ouvrir la modale (+4 nœuds) | 1 854 tk | 201 tk | 87 µs | 7,4 / 5,1 ms |
+| atelier : cocher « Thème sombre » | 1 861 tk | 112 tk | 54 µs | 7,3 / 4,4 ms |
+| atelier : fermer la modale (−4) | 1 763 tk | 113 tk | 47 µs | 6,2 / 4,5 ms |
+| atelier : formulaire, 8 étapes (fill, select, cases, radio, envoi) | 1 766–1 812 tk | 108–165 tk | 49–254 µs | ~6,3 / ~4,7 ms |
+| atelier : page inchangée (20 fois) | 1 811–1 814 tk | 93–97 tk | 43 µs (méd.) | 4,25 / 4,18 ms (méd.) |
+| Wikipédia « Tour Eiffel » inchangée, viewport | 4 573 tk | 97 tk | 87 µs | 75 / 75 ms |
+| Wikipédia inchangée, full_page | 18 807 tk | 101 tk | 343 µs | 92 / 78 ms |
+| Wikipédia défilement 900 px, full_page | 18 843 tk | 256 tk | 401 µs | 90 / 81 ms |
+| Wikipédia défilement 300 px, viewport (+28 −50) | 4 105 tk | 1 383 tk | 152 µs | 95 / 73 ms |
+| Wikipédia défilement 900 px, viewport (+84 −72) | 4 296 tk | 3 641 tk | 245 µs | 75 / 69 ms |
+| Hacker News inchangé, full_page | 7 898 tk | 94 tk | 154 µs | 16 / 15 ms |
+| Hacker News fil de commentaires replié, full_page (+405 −405) | 15 024 tk | 13 600 tk | 916 µs | 101 / 91 ms |
+
+- Calcul du diff en Rust : médiane 58 µs, 90 % sous 245 µs, max 916 µs (40 diffs).
+- Aller-retour : identique au complet. L'écart du tableau vient de l'ordre des
+  appels (le premier observe après une action est ~2 ms plus lent, quel que soit
+  le mode) : complet en premier 6,37 ms puis diff 4,05 ms ; diff en premier
+  5,74 ms puis complet 4,20 ms (médianes sur 10 actions, `ordre-inverse.log`).
+- Hacker News replié : les 32 commentaires masqués sortent, et autant de
+  commentaires plus bas entrent sous le plafond de 500 nœuds : vrai diff, gain faible.
+- Coût des nouveaux champs sur le complet (`tid`, `doc_id`, `tab_id`, `mode`) :
+  +213 tk sur l'atelier (1 641 → 1 854, +13 %), +730 tk sur Wikipédia full_page
+  (18 077 → 18 807, +4 %), +434 tk sur Hacker News (7 464 → 7 898, +6 %).
+- Replis vérifiés en vrai : snapshot inconnu, portée changée, reload, `goto` même
+  URL, lien vers page2.html, retour arrière (Chrome redonne un nouveau document :
+  `document_changed`), nouvel onglet et retour à l'onglet 1 avec la base de
+  l'onglet 2 (`tab_changed`) ; l'onglet 1 avec sa propre base repart en diff
+  (`unchanged:true`). `diff_too_large` : couvert par les tests unitaires (pas
+  déclenché sur ces pages).
 
 ## Actions (`{"type":"act","action":…}`)
 
