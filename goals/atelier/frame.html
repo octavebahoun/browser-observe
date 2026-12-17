@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Paiement</title></head>
+<body style="font:14px sans-serif;margin:6px">
+<label>Code promo <input id="promo"></label> <button id="apply">Appliquer</button>
+<p id="promo-out"></p>
+<script>document.getElementById("apply").onclick=()=>{document.getElementById("promo-out").textContent="Code "+document.getElementById("promo").value+" appliqué : -10 %";};</script>
+</body></html>

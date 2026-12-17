@@ -1,0 +1,68 @@
+{
+  "name": "httpbin : commande de pizza envoyée au serveur",
+  "timeout_ms": 10000,
+  "steps": [
+    {
+      "do": "goto",
+      "url": "https://httpbin.org/forms/post"
+    },
+    {
+      "do": "fill",
+      "target": "Customer name",
+      "text": "Alice Martin"
+    },
+    {
+      "do": "fill",
+      "target": "Telephone",
+      "text": "0102030405"
+    },
+    {
+      "do": "fill",
+      "target": {
+        "name": "E-mail"
+      },
+      "text": "alice@exemple.fr"
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "Large",
+        "role": "radio"
+      }
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "Mushroom"
+      }
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "Onion"
+      }
+    },
+    {
+      "do": "fill",
+      "target": "Delivery instructions",
+      "text": "Sonner deux fois"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Submit order"
+      },
+      "expect": {
+        "url": "/post"
+      }
+    },
+    {
+      "do": "assert_text",
+      "contains": "\"size\": \"large\""
+    },
+    {
+      "do": "assert_text",
+      "contains": "Sonner deux fois"
+    }
+  ]
+}

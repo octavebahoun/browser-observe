@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Atelier — espace client</title>
+<style>
+body{font:15px system-ui,sans-serif;margin:0;background:#f6f7fb;color:#222}
+header{background:#2b3a67;color:#fff;padding:12px 20px;display:flex;gap:16px;align-items:center}
+header a{color:#fff}
+main{max-width:860px;margin:0 auto;padding:16px}
+section{background:#fff;border-radius:8px;padding:14px;margin:14px 0;box-shadow:0 1px 3px #0002}
+.err{color:#b00020;font-size:13px}
+[role=listbox]{border:1px solid #999;background:#fff;list-style:none;margin:2px 0;padding:0;position:absolute;width:220px;z-index:5}
+[role=option]{padding:6px}
+[role=option][aria-selected=true]{background:#dde}
+.combo{position:relative;display:inline-block}
+#cookie-banner{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:50}
+#cookie-banner .box{background:#fff;padding:18px;margin:20px;border-radius:8px;max-width:560px}
+#modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:40}
+#modal .box{background:#fff;padding:20px;border-radius:8px}
+.card{padding:8px;margin:4px;background:#eef;border:1px solid #99c;cursor:grab;display:inline-block}
+.zone{min-height:50px;border:2px dashed #999;padding:6px;margin:6px 0}
+#tooltip{display:none;background:#333;color:#fff;padding:4px 8px;border-radius:4px}
+#ctx{display:none;position:absolute;z-index:20;background:#fff;border:1px solid #888;list-style:none;padding:0;margin:0}
+#ctx li{padding:6px 12px}
+#map{width:300px;height:120px;background:linear-gradient(90deg,#cde,#ecd);position:relative}
+.spacer{height:1400px}
+table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px}
+</style></head>
+<body>
+<header><strong>Atelier</strong>
+<nav aria-label="Principal"><a href="#/accueil" data-spa>Accueil</a> · <a href="#/profil" data-spa>Profil</a> · <a href="/page2.html">Page 2</a> · <a id="push" href="/vue/commandes">Commandes (pushState)</a></nav>
+<span id="route" role="status">Vue : accueil</span></header>
+<main>
+<section aria-label="Inscription">
+<h2>Inscription</h2>
+<form id="form" novalidate>
+<label>Nom complet <input id="nom" name="nom" autocomplete="off"></label><br>
+<label>Email <input id="email" type="email" name="email"></label> <span id="email-err" class="err"></span><br>
+<div class="combo"><span id="pays-label">Pays</span>
+<button type="button" id="pays" role="combobox" aria-labelledby="pays-label" aria-haspopup="listbox" aria-expanded="false" aria-controls="pays-list">Choisir un pays</button>
+<ul id="pays-list" role="listbox" hidden></ul></div><br>
+<label>Formule <select id="plan"><option value="">—</option><option value="free">Gratuite</option><option value="pro">Pro</option><option value="team">Équipe</option></select></label><br>
+<label><input type="checkbox" id="cgu"> J'accepte les conditions</label><br>
+<span role="checkbox" id="news" aria-checked="false" tabindex="0" aria-label="Recevoir la newsletter">☐ Recevoir la newsletter</span><br>
+<fieldset><legend>Fréquence</legend>
+<label><input type="radio" name="freq" value="jour"> Chaque jour</label>
+<label><input type="radio" name="freq" value="semaine"> Chaque semaine</label></fieldset>
+<label>Justificatif <input type="file" id="fichier"></label> <span id="fichier-info"></span><br>
+<button type="submit" id="envoyer">Envoyer l'inscription</button>
+</form>
+<p id="resultat" role="status"></p>
+</section>
+
+<section aria-label="Outils">
+<h2>Outils</h2>
+<button id="open-modal">Ouvrir les préférences</button>
+<div class="combo"><button id="menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Actions</button>
+<ul id="menu" role="menu" hidden style="position:absolute;background:#fff;border:1px solid #999;list-style:none;padding:0;z-index:5">
+<li role="menuitem">Dupliquer</li><li role="menuitem">Archiver</li><li role="menuitem">Supprimer</li></ul></div>
+<span id="menu-out"></span>
+<p><button id="load">Charger les résultats</button></p>
+<ul id="results" aria-label="Résultats"></ul>
+<p><span id="hover-me" tabindex="0">Survolez-moi</span> <span id="tooltip" role="tooltip">Astuce : enregistrez souvent</span></p>
+<p><span id="dbl" tabindex="0">Double-cliquez pour éditer</span> <span id="dbl-out"></span></p>
+<p><span id="ctx-zone" tabindex="0" style="padding:6px;background:#eee">Clic droit ici</span> <span id="ctx-out"></span></p>
+<ul id="ctx" role="menu"><li role="menuitem">Copier le lien</li><li role="menuitem">Renommer</li></ul>
+<div id="map" aria-label="Carte"><span id="map-out" style="position:absolute;bottom:4px;left:6px"></span></div>
+</section>
+
+<section aria-label="Tableau">
+<h2>Commandes récentes</h2>
+<table id="orders"><thead><tr><th>N°</th><th>Client</th><th>Montant</th><th>Statut</th></tr></thead>
+<tbody><tr><td>1042</td><td>Durand</td><td>129,90 €</td><td>Livrée</td></tr>
+<tr><td>1043</td><td>Martin</td><td>54,00 €</td><td>En cours</td></tr>
+<tr><td>1044</td><td>Petit</td><td>310,50 €</td><td>Annulée</td></tr></tbody></table>
+</section>
+
+<section aria-label="Tableau de tâches">
+<h2>Tâches</h2>
+<div class="zone" id="todo" aria-label="À faire"><span class="card" draggable="true" id="t1">Rédiger le devis</span><span class="card" draggable="true" id="t2">Appeler le client</span></div>
+<div class="zone" id="done" aria-label="Terminé"><strong>Terminé</strong></div>
+</section>
+
+<section aria-label="Intégrations">
+<h2>Intégrations</h2>
+<iframe id="frame-local" title="Widget de paiement" src="/frame.html" width="420" height="110"></iframe>
+<iframe id="frame-ext" title="Carte externe" src="http://127.0.0.1:8811/x.html" width="300" height="60"></iframe>
+<atelier-chat></atelier-chat>
+</section>
+
+<div class="spacer"></div>
+<section aria-label="Bas de page"><h2>Tout en bas</h2><button id="bottom">Bouton tout en bas</button> <span id="bottom-out">0 clic</span></section>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true" aria-label="Préférences"><div class="box"><h3>Préférences</h3>
+<label><input type="checkbox" id="dark"> Thème sombre</label><br><button id="close-modal">Fermer</button></div></div>
+
+<div id="cookie-banner" role="dialog" aria-label="Cookies" style="display:none"><div class="box">
+<p>Nous utilisons des cookies pour améliorer votre expérience.</p>
+<button id="cookie-refuse">Refuser</button> <button id="cookie-accept">Tout accepter</button></div></div>
+
+<script src="/app.js"></script>
+</body></html>
