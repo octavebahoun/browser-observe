@@ -113,10 +113,13 @@ vérifié au caractère près (base64, erreurs, fichier absent).
   pas depuis la page elle-même.
 - iframes d'une autre origine non parcourues ; Shadow DOM fermé invisible ;
   dialogues JS natifs (alert, confirm) non gérés.
-- Reste à faire : la boucle agent (branche feat/boucle-decision), le pont
-  MCP, Windows plus tard.
+- Boucle agent : faite (branche feat/boucle-decision, voir AGENT.md),
+  7/7 objectifs réussis en un passage (75 étapes, 21 s).
+- Reste à faire : le pont MCP, Windows plus tard.
 
 ## Commandes utiles
+
+- Lancer les objectifs : `./target/release/agent goals/*.json --shots captures/ --report rapport.json`
 
 - Compiler l'hôte : `cargo build --release --manifest-path /home/precieux/browser-observe/Cargo.toml`
 - Installer l'hôte : `./install.sh <ID-extension> [adresse]` (ID sur chrome://extensions)
