@@ -8,6 +8,15 @@
 var __boRefs = new Map();
 var __boIds = new WeakMap(); // élément → ref : un élément garde sa ref
 var __boCounter = 0;
+// Nœuds textuels (titres, paragraphes, textes) : identifiant stable t1, t2…
+// dans une table à part (jamais dans __boRefs : pas une cible d'action).
+// Il sert au diff d'observe (since_snapshot_id) côté Rust.
+var __boTids = new WeakMap();
+var __boTextCounter = 0;
+// Identité du document : tirée une fois au chargement du content script.
+// Rechargement, navigation ou retour arrière vers la même URL : nouveau doc_id.
+var __boDocId =
+  "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 var __boSel =
   'a[href],button,input,textarea,select,[contenteditable="true"],[tabindex],[role],[onclick],' +
@@ -140,6 +149,11 @@ function collectSnapshot(scope) {
         __boIds.set(el, ref);
         __boRefs.set(ref, el);
       }
+      let nid = "";
+      if (!ref) {
+        nid = __boTids.get(el) || "t" + ++__boTextCounter;
+        __boTids.set(el, nid);
+      }
 
       elements.push({
         tag,
@@ -158,6 +172,7 @@ function collectSnapshot(scope) {
         partial,
         parent,
         ref,
+        nid,
       });
 
       if (tag === "iframe") {
@@ -199,6 +214,7 @@ function collectSnapshot(scope) {
   return {
     scope,
     snapshot_id: snapshotId,
+    doc_id: __boDocId,
     url: location.href,
     title: document.title,
     viewport,
