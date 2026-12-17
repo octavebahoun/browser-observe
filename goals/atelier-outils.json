@@ -1,0 +1,180 @@
+{
+  "name": "Atelier : menus, contenu dynamique, gestes, iframe et Shadow DOM",
+  "handlers": [
+    {
+      "label": "bannière cookies",
+      "when": {
+        "element": {
+          "name": "Tout accepter",
+          "role": "button"
+        }
+      },
+      "do": {
+        "do": "click",
+        "target": {
+          "name": "Tout accepter",
+          "role": "button"
+        }
+      }
+    },
+    {
+      "label": "fenêtre de préférences restée ouverte",
+      "when": {
+        "element": {
+          "role": "dialog",
+          "name": "Préférences"
+        }
+      },
+      "do": {
+        "do": "click",
+        "target": {
+          "name": "Fermer",
+          "within": "Préférences"
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "do": "goto",
+      "url": "http://localhost:8810/"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Ouvrir les préférences"
+      },
+      "expect": {
+        "element": {
+          "role": "dialog",
+          "name": "Préférences"
+        }
+      }
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "Thème sombre"
+      }
+    },
+    {
+      "do": "select",
+      "target": {
+        "name": "Actions",
+        "role": "button"
+      },
+      "option": "Archiver",
+      "label": "menu ARIA (la modale ouverte est fermée par le gestionnaire)"
+    },
+    {
+      "do": "assert_text",
+      "contains": "Action : Archiver"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Charger les résultats"
+      },
+      "expect": {
+        "text": "Facture 2026-077"
+      }
+    },
+    {
+      "do": "assert_extract",
+      "target": {
+        "role": "list",
+        "name": "Résultats"
+      },
+      "min_rows": 3,
+      "contains": "Relance 2026-031"
+    },
+    {
+      "do": "hover",
+      "target": "Survolez-moi",
+      "expect": {
+        "element": {
+          "role": "tooltip"
+        }
+      }
+    },
+    {
+      "do": "double_click",
+      "target": "Double-cliquez pour éditer",
+      "expect": {
+        "text": "Mode édition activé"
+      }
+    },
+    {
+      "do": "right_click",
+      "target": "Clic droit ici",
+      "expect": {
+        "element": {
+          "name": "Renommer",
+          "role": "menuitem"
+        }
+      }
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Renommer",
+        "role": "menuitem"
+      },
+      "expect": {
+        "text": "Menu : Renommer"
+      }
+    },
+    {
+      "do": "fill",
+      "target": "Code promo",
+      "text": "NOEL26",
+      "label": "champ dans une iframe"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Appliquer"
+      },
+      "expect": {
+        "text": "-10 %"
+      }
+    },
+    {
+      "do": "fill",
+      "target": "Votre message",
+      "text": "Bonjour",
+      "label": "champ dans un Shadow DOM"
+    },
+    {
+      "do": "click",
+      "target": "Envoyer le message",
+      "expect": {
+        "element": {
+          "text": "Message envoyé : Bonjour"
+        }
+      }
+    },
+    {
+      "do": "click",
+      "target": "Bouton tout en bas",
+      "expect": {
+        "text": "1 clic"
+      },
+      "label": "bouton hors écran"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Carte",
+        "role": "group"
+      },
+      "strategies": [
+        "coords"
+      ],
+      "expect": {
+        "text": "Point posé"
+      },
+      "label": "zone sans sémantique : clic aux coordonnées"
+    }
+  ]
+}
