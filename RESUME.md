@@ -54,6 +54,41 @@ extract (tableau ou liste en lignes), clickAt/moveTo (coordonnées écran).
 Popup (chrome.tabs) : goto, back, forward, reload, listTabs, openTab,
 switchTab, closeTab, screenshot (PNG affiché dans le popup).
 
+## Pont TCP et usage réel (branche feat/outil-navigateur)
+
+- Service worker MV3 (`background.js` + `background/tabs.js`, `page.js`) :
+  port `connectNative` permanent, keepalive de l'hôte toutes les 20 s,
+  alarme de reconnexion, reprise en 1 s si l'hôte meurt.
+- L'hôte lancé par le worker ouvre `127.0.0.1:8766` (8765 reste à
+  desktop-observe) : une ligne JSON par requête, comme desktop-observe.
+  Le popup garde son chemin `sendNativeMessage` (hôte à part, sans port).
+- Logique côté Rust : `actions.rs` (catalogue, noms tolérants, validation,
+  délais), `router.rs`, `find.rs` (rôles implicites, sans accents),
+  `bridge.rs` (commandes numérotées, fichiers en morceaux de 512 Ko),
+  `server.rs`, `config.rs`, `base64.rs`. 26 tests unitaires.
+- Corrigé en pilotant de vrais sites :
+  - waitFor, clickAt, extract, find sans ref échouaient tous (act.js
+    interceptait toute action sans ref) ;
+  - « Receiving end does not exist » après goto/reload : le worker attend le
+    chargement et réinjecte les content scripts ;
+  - observe juste après un clic qui navigue renvoyait l'ancienne page : le
+    worker attend la nouvelle (`navigated`, `url`) ;
+  - `chrome.tabs.goBack` répondait « pas de page » après pushState : back et
+    forward passent par `history.go` ;
+  - refs invalidées par chaque find : refs stables par élément ;
+  - champs sans nom (label ignoré), case nommée « on », select nommé avec
+    toutes ses options : nom accessible refait (aria-labelledby, label) ;
+  - `find role=searchbox` renvoyait des textes : synonymes de rôles resserrés ;
+  - clic DOM qui passait sous une bannière cookies : refus avec `obscuredBy` ;
+  - Entrée ne soumettait rien (événement synthétique) : effets par défaut.
+- Ajouts : listes ARIA personnalisées dans `select`, Shadow DOM ouvert,
+  iframes de même origine (autre origine signalée), `value` des champs dans
+  observe, rôles `file` et `group`, actions `rect`, `focus`, `blur`,
+  `clear`, `listFrames`, `getUrl`, `getTitle`, `waitForUrl`, `scroll to`,
+  `waitFor text/name`, capture écrite sur disque par l'hôte.
+- Résultat : 107/107 étapes en un passage (atelier local 79, Wikipédia 9,
+  Hacker News 5, httpbin 7, DuckDuckGo 4, example.com 3). Détail dans PROTOCOLE.md.
+
 ## Tests
 
 Réussis, en vrai Chrome par l'utilisateur : observe Excellence Team,
@@ -71,18 +106,20 @@ vérifié au caractère près (base64, erreurs, fichier absent).
 
 ## Limites connues
 
-- select : selects natifs seulement (listbox personnalisées plus tard).
 - hover CSS et menu clic droit natif : événements synthétiques seulement,
   il faut une vraie souris pour le rendu visuel.
 - dragAndDrop : événements HTML5, pas de glisser-déposer de fichiers OS.
-- onglets et screenshot vivent dans le popup (contexte chrome.tabs),
-  pas accessibles depuis la page elle-même.
-- Reste à faire : le pont MCP et la boucle agent (comme desktop-observe),
-  pousser browser-observe sur GitHub, Windows plus tard.
+- onglets et screenshot : contexte chrome.tabs (popup ou service worker),
+  pas depuis la page elle-même.
+- iframes d'une autre origine non parcourues ; Shadow DOM fermé invisible ;
+  dialogues JS natifs (alert, confirm) non gérés.
+- Reste à faire : la boucle agent (branche feat/boucle-decision), le pont
+  MCP, Windows plus tard.
 
 ## Commandes utiles
 
 - Compiler l'hôte : `cargo build --release --manifest-path /home/precieux/browser-observe/Cargo.toml`
-- Installer l'hôte : `./install.sh <ID-extension>` (ID sur chrome://extensions)
+- Installer l'hôte : `./install.sh <ID-extension> [adresse]` (ID sur chrome://extensions)
+- Tester le pont : `echo '{"type":"ping"}' | nc -q1 127.0.0.1 8766`
 - Harnais Python de l'hôte : `/tmp/browser_observe_harness.py`, `/tmp/host_file_test.py`
 - Pages de test headless : `/tmp/bo_test.html`, `/tmp/bo_test2.html`, `/tmp/bo_test3.html`
