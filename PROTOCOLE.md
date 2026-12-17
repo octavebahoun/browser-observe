@@ -111,11 +111,11 @@ Les 27 actions du popup, plus 8 ajoutées en usage réel (★).
     {"type":"act","action":"uploadFile","ref":"e19","path":"/home/moi/justificatif.pdf"}
     {"type":"act","action":"waitFor","ref":"e40","state":"visible","timeout":5000}
     {"type":"act","action":"waitFor","selector":"#tooltip","state":"hidden"}
-    {"type":"act","action":"waitFor","text":"Facture 2026-077"}       // texte de la page
+    {"type":"act","action":"waitFor","text":"Facture 2026-077"}       // texte de la page (+ iframes, Shadow DOM)
     {"type":"act","action":"waitFor","name":"Tout accepter"}          // élément par nom
     {"type":"act","action":"getText","ref":"e21"}
     {"type":"act","action":"getText","selector":"#resultat"}
-    {"type":"act","action":"getText"}                                  // texte de la page
+    {"type":"act","action":"getText","max":20000}                      // texte de la page (+ iframes, Shadow DOM)
     {"type":"act","action":"getAttribute","ref":"e5","name":"href"}
     {"type":"act","action":"find","role":"button","name":"envoyer"}
     {"type":"act","action":"extract","ref":"e31"}
@@ -163,7 +163,10 @@ Les 27 actions du popup, plus 8 ajoutées en usage réel (★).
 - `extract` : `table`, `role=table|grid` (lignes `role=row`), `ul/ol`,
   `role=list|listbox`, `dl` (paires) ; un conteneur quelconque → le premier
   tableau ou la première liste dedans ; `max` lignes (500).
-- `getText` d'un champ renvoie aussi `value` (et `checked`).
+- `getText` d'un champ renvoie aussi `value` (et `checked`). Sans ref ni
+  sélecteur : texte de toute la page, iframes de même origine et Shadow DOM
+  ouverts compris (`max` caractères, 20 000 par défaut ; `length`, `truncated`).
+  `waitFor` avec seulement `text` cherche dans ce même texte.
 - ★ `rect` : coordonnées à la demande pour le clic de secours, en pixels CSS
   du viewport (frames comprises) : `x, y, width, height, cx, cy, inViewport`.
   L'élément est d'abord ramené en vue (`"scroll":false` pour l'éviter).
