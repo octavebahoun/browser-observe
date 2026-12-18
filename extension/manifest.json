@@ -1,9 +1,13 @@
 {
   "manifest_version": 3,
   "name": "browser-observe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Observe le DOM en texte pour un agent, sans captures d'écran.",
-  "permissions": ["activeTab", "nativeMessaging", "tabs"],
+  "permissions": ["activeTab", "nativeMessaging", "tabs", "scripting", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "browser-observe : observer la page"
