@@ -15,7 +15,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/names.js", "content/collect.js", "content/act.js", "content/act_extra.js", "content.js"],
+      "js": ["content/names.js", "content/collect.js", "content/act.js", "content/act_extra.js", "content/marker.js", "content.js"],
       "run_at": "document_idle"
     }
   ]
