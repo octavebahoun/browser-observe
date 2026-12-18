@@ -122,6 +122,11 @@ fn act(relay: &dyn Relay, name: &str, req: &Value) -> Value {
     cmd["cmd"] = json!("act");
     cmd["action"] = json!(action);
     cmd["route"] = json!(if route == Route::Tab { "tab" } else { "page" });
+    // Curseur visible de l'agent (extension/content/marker.js) : coupé pour
+    // tout le pont par BROWSER_OBSERVE_MARKER=0, ou par requête "marker":false.
+    if cmd.get("marker").is_none() && marker_off(std::env::var("BROWSER_OBSERVE_MARKER").ok()) {
+        cmd["marker"] = json!(false);
+    }
 
     if action == "uploadFile" {
         if let Some(path) = req.get("path").and_then(|p| p.as_str()) {
@@ -155,6 +160,11 @@ fn act(relay: &dyn Relay, name: &str, req: &Value) -> Value {
         res["action"] = json!(action);
     }
     res
+}
+
+/// BROWSER_OBSERVE_MARKER=0 (ou off/false) : pas de curseur visible.
+fn marker_off(v: Option<String>) -> bool {
+    matches!(v.as_deref().map(str::trim), Some("0" | "off" | "false"))
 }
 
 /// Capture : data URL → fichier PNG si `path` est donné, sinon base64 brut.
@@ -204,6 +214,14 @@ fn save_screenshot(res: &mut Value, path: Option<&str>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn curseur_coupe_par_variable() {
+        assert!(marker_off(Some("0".into())));
+        assert!(marker_off(Some(" off ".into())));
+        assert!(!marker_off(Some("1".into())));
+        assert!(!marker_off(None));
+    }
+
     use super::*;
     use std::sync::Mutex;
 

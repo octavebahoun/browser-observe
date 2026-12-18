@@ -4,7 +4,7 @@
 // nouvelle page soit prête et le signale (navigated, url).
 
 var BO_CONTENT_FILES = [
-  "content/names.js", "content/collect.js", "content/act.js", "content/act_extra.js", "content.js",
+  "content/names.js", "content/collect.js", "content/act.js", "content/act_extra.js", "content/marker.js", "content.js",
 ];
 
 async function boPing(tabId) {

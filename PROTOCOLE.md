@@ -284,6 +284,25 @@ Les 27 actions du popup, plus 8 ajoutées en usage réel (★).
   même origine et les shadow roots ; réponse `target` (élément touché).
 - ★ `listFrames` : iframes de la page, `sameOrigin`, `src`, `title`.
 
+
+## Curseur visible de l'agent
+
+Le même petit curseur rose que desktop-observe (`extension/content/marker.js`,
+port en canvas de `src/marker/art.rs` et `scene.rs` de desktop-observe).
+Avant chaque action ciblée, il glisse jusqu'à l'élément, puis l'action part
+(environ 0,2 s de trajet). Il ne prend aucun clic, n'apparaît pas dans
+`observe` et ne bouge pas la vraie souris.
+
+| effet | actions |
+|---|---|
+| glisse en semant des étoiles, puis cœurs et anneau | click, doubleClick, rightClick, clickAt, check, select, uploadFile, dragAndDrop (source puis cible) |
+| bulle « … » | fill, press, clear |
+| glisse seulement (sans faire défiler pour une lecture) | hover, moveTo, focus, blur, getText, getAttribute, extract, rect, scroll par ref |
+| yeux fermés, « zz » | rien depuis 8 s (disparaît après 60 s) |
+
+Désactiver : `"marker":false` dans une requête, ou `BROWSER_OBSERVE_MARKER=0`
+dans l'environnement de l'hôte pour tout le pont.
+
 ### Onglet (chrome.tabs, dans le service worker)
 
     {"type":"act","action":"goto","url":"fr.wikipedia.org"}          // https:// ajouté
