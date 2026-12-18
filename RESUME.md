@@ -149,6 +149,10 @@ vérifié au caractère près (base64, erreurs, fichier absent).
 
 - Compiler l'hôte : `cargo build --release --manifest-path /home/precieux/browser-observe/Cargo.toml`
 - Installer l'hôte : `./install.sh <ID-extension> [adresse]` (ID sur chrome://extensions)
-- Tester le pont : `echo '{"type":"ping"}' | nc -q1 127.0.0.1 8766`
+- Tester le pont : première ligne `{"type":"auth","token":"…"}` avec le jeton
+  de `~/.local/share/browser-observe/token`, puis `{"type":"ping"}` (voir README).
+- Sécurité du pont : jeton aléatoire par démarrage (fichier 0600) ; HTTP,
+  mauvais jeton ou JSON invalide → connexion fermée. Sans ça, un site web
+  pouvait piloter le pont par un simple fetch() vers 127.0.0.1:8766.
 - Harnais Python de l'hôte : `/tmp/browser_observe_harness.py`, `/tmp/host_file_test.py`
 - Pages de test headless : `/tmp/bo_test.html`, `/tmp/bo_test2.html`, `/tmp/bo_test3.html`
