@@ -89,6 +89,30 @@ switchTab, closeTab, screenshot (PNG affiché dans le popup).
 - Résultat : 107/107 étapes en un passage (atelier local 79, Wikipédia 9,
   Hacker News 5, httpbin 7, DuckDuckGo 4, example.com 3). Détail dans PROTOCOLE.md.
 
+## Observe différentiel (branche feat/observe-differentiel)
+
+- Idée d'Octave : renvoyer seulement ce qui a changé depuis le dernier
+  observe. `{"type":"observe","since_snapshot_id":"s…"}` → `added` (sous-arbres avec
+  `parent` et `index`), `modified` (champs changés seulement), `removed`
+  (identifiants), `unchanged`. Sans le champ : le complet habituel.
+- Diff calculé en Rust entre deux snapshots complets (`src/diff.rs`, cache LRU
+  de 32) : le JS reste un relais. Repli automatique vers le complet
+  (`fallback_reason`) : `unknown_snapshot`, `tab_changed`, `document_changed`,
+  `scope_changed`, `diff_too_large` (le diff ne coûte jamais plus que le complet).
+- Identifiants stables : `ref` (e…) inchangé ; `tid` (t…) pour les nœuds
+  textuels ; `doc_id` tiré au chargement du content script ; `tab_id` posé par
+  le service worker. Le couple (onglet, document) évite les collisions après
+  navigation ou rechargement.
+- Mesures réelles (Chrome, tiktoken o200k_base) : modale 1 854 → 201 tk ;
+  étape de formulaire ~1 780 → ~110 tk ; page inchangée 1 813 → ~96 tk,
+  Wikipédia full_page 18 807 → 101 tk, Hacker News 7 898 → 94 tk ;
+  défilement Wikipédia viewport 4 105 → 1 383 tk. Diff Rust : médiane
+  58 µs, max 916 µs. Aller-retour identique au complet (la page collecte
+  toujours tout) : le gain est en tokens, pas en latence. Coût des `tid`
+  sur le complet : +4 à +13 %. Détail dans PROTOCOLE.md.
+- 13 tests unitaires de plus (39 hôte + 14 agent), 107/107 étapes du pont et
+  7/7 objectifs de l'agent toujours réussis.
+
 ## Tests
 
 Réussis, en vrai Chrome par l'utilisateur : observe Excellence Team,
@@ -115,6 +139,8 @@ vérifié au caractère près (base64, erreurs, fichier absent).
   dialogues JS natifs (alert, confirm) non gérés.
 - Boucle agent : faite (branche feat/boucle-decision, voir AGENT.md),
   7/7 objectifs réussis en un passage (75 étapes, 21 s).
+- Observe différentiel : fait (branche feat/observe-differentiel), l'agent
+  ne s'en sert pas encore.
 - Reste à faire : le pont MCP, Windows plus tard.
 
 ## Commandes utiles

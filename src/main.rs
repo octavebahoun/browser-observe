@@ -5,7 +5,7 @@
 //   l'hôte ouvre le serveur TCP local (127.0.0.1:8766) et relaie chaque
 //   requête au service worker, qui pilote chrome.tabs et les pages.
 // framing.rs (trames), protocol.rs (JSON), roles.rs, observe.rs (arbre),
-// files.rs, find.rs, base64.rs, config.rs, actions.rs (catalogue), bridge.rs
+// diff.rs (observe différentiel), files.rs, find.rs, base64.rs, config.rs, actions.rs (catalogue), bridge.rs
 // (Native Messaging ↔ commandes), router.rs (requêtes), server.rs (TCP).
 
 mod actions;
@@ -13,6 +13,7 @@ mod auth;
 mod base64;
 mod bridge;
 mod config;
+mod diff;
 mod files;
 mod find;
 mod framing;

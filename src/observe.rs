@@ -21,6 +21,9 @@ fn is_false(v: &bool) -> bool {
 struct OutNode {
     #[serde(rename = "ref", skip_serializing_if = "String::is_empty")]
     ref_: String,
+    /// Nœud textuel (titre, paragraphe, texte) : identifiant stable t…
+    #[serde(skip_serializing_if = "String::is_empty")]
+    tid: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     id: String,
     role: String,
@@ -110,8 +113,14 @@ fn build(
     if !ref_.is_empty() {
         ctx.refs += 1;
     }
+    let tid = if with_ref {
+        String::new()
+    } else {
+        el.nid.clone()
+    };
     let node = OutNode {
         ref_,
+        tid,
         id: if with_ref {
             el.id.clone()
         } else {
@@ -196,6 +205,8 @@ pub fn build_observe(page: &Snapshot) -> serde_json::Value {
         "ok": true,
         "scope": scope_name,
         "snapshot_id": page.snapshot_id,
+        "tab_id": page.tab_id,
+        "doc_id": page.doc_id,
         "url": page.url,
         "title": page.title,
         "viewport": page.viewport.clone().unwrap_or_default(),

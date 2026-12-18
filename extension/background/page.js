@@ -57,6 +57,7 @@ async function boSnapshot(cmd) {
   await boEnsureContent(tab.id);
   const r = await boSendToPage(tab.id, { type: "observe", scope: cmd.scope });
   if (!r || !r.page) return { ok: false, error: "aucun snapshot reçu de la page" };
+  r.page.tab_id = tab.id; // identité d'onglet pour le diff d'observe (hôte Rust)
   return { ok: true, page: r.page, tab: boTabInfo(tab) };
 }
 

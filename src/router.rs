@@ -6,7 +6,7 @@
 
 use crate::actions::{self, Route};
 use crate::bridge::Relay;
-use crate::{base64, files, find, observe, protocol};
+use crate::{base64, diff, files, find, observe, protocol};
 use serde_json::{json, Value};
 use std::time::Duration;
 
@@ -78,10 +78,17 @@ fn observe_req(relay: &dyn Relay, req: &Value) -> Value {
     match snapshot(relay, scope, req.get("tabId")) {
         Ok((page, tab)) => {
             let mut out = observe::build_observe(&page);
+            // tab_id : posé par le service worker ; sinon (ancien service
+            // worker encore en cache) repris de l'onglet renvoyé.
+            if out["tab_id"].is_null() {
+                out["tab_id"] = tab.get("id").cloned().unwrap_or(Value::Null);
+            }
             if !tab.is_null() {
                 out["tab"] = tab;
             }
-            out
+            // Mise en cache systématique ; diff si since_snapshot_id (diff.rs).
+            let since = req.get("since_snapshot_id").and_then(|s| s.as_str());
+            diff::respond(diff::global(), out, since)
         }
         Err(e) => err("observe_result", e),
     }
@@ -227,6 +234,31 @@ mod tests {
             self.blobs.lock().unwrap().push(data.to_string());
             (7, 1)
         }
+    }
+
+    #[test]
+    fn observe_since_snapshot_id_par_le_routeur() {
+        let page = json!({"scope": "viewport", "snapshot_id": "sRouteur1", "doc_id": "dR",
+            "tab_id": 42, "url": "http://x/", "title": "T",
+            "elements": [{"tag": "h1", "level": 1, "text": "Titre", "parent": -1,
+                          "inViewport": true, "nid": "t1"},
+                         {"tag": "button", "name": "OK", "interactive": true, "parent": -1,
+                          "inViewport": true, "ref": "e1"}]});
+        let f = Fake::new(json!({"ok": true, "page": page, "tab": {"id": 42}}));
+        let full = handle(&f, &json!({"type": "observe"}));
+        assert_eq!(full["mode"], "full");
+        assert_eq!(full["tab_id"], 42);
+        assert_eq!(full["doc_id"], "dR");
+        assert_eq!(full["refCount"], 1, "les tid ne comptent pas comme refs");
+        assert_eq!(full["elements"][0]["tid"], "t1");
+        assert!(full["elements"][1].get("tid").is_none());
+        let d = handle(
+            &f,
+            &json!({"type": "observe", "since_snapshot_id": "sRouteur1"}),
+        );
+        assert_eq!(d["mode"], "diff");
+        assert_eq!(d["unchanged"], true);
+        assert_eq!(d["tab_id"], 42);
     }
 
     #[test]
