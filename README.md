@@ -135,3 +135,12 @@ Les 27 actions sont implémentées, plus 8 ajoutées en usage réel par le pont 
 - Restes connus : clic droit natif et survol CSS demandent une vraie souris
   (événements synthétiques) ; iframes d'une autre origine non parcourues.
 - act : clic DOM via ref d'abord, coordonnées à la demande en secours.
+
+## Agent sans IA (`agent`)
+
+Second binaire : exécute des objectifs JSON (`goals/`) par le pont —
+observer, choisir la cible, agir avec des moyens de secours, vérifier,
+rattraper les imprévus (bannière cookies, modale). Aucun modèle d'IA.
+Détails et résultats : [AGENT.md](AGENT.md).
+
+    ./target/release/agent goals/*.json --report rapport.json --shots captures/

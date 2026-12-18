@@ -1,0 +1,79 @@
+{
+  "name": "Atelier : tableau de commandes et glisser-déposer",
+  "handlers": [
+    {
+      "label": "bannière cookies",
+      "when": {
+        "element": {
+          "name": "Tout accepter",
+          "role": "button"
+        }
+      },
+      "do": {
+        "do": "click",
+        "target": {
+          "name": "Tout accepter",
+          "role": "button"
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "do": "goto",
+      "url": "http://localhost:8810/"
+    },
+    {
+      "do": "assert_extract",
+      "target": {
+        "role": "table"
+      },
+      "row": [
+        "1043",
+        "Martin",
+        "54,00 €",
+        "En cours"
+      ]
+    },
+    {
+      "do": "extract",
+      "target": {
+        "role": "table"
+      }
+    },
+    {
+      "do": "drag",
+      "from": {
+        "text": "Rédiger le devis"
+      },
+      "to": {
+        "name": "Terminé",
+        "role": "group"
+      },
+      "expect": {
+        "element": {
+          "text": "Rédiger le devis",
+          "within": "Terminé"
+        }
+      }
+    },
+    {
+      "do": "drag",
+      "from": {
+        "text": "Appeler le client"
+      },
+      "to": {
+        "name": "Terminé",
+        "role": "group"
+      }
+    },
+    {
+      "do": "assert_text",
+      "target": {
+        "name": "Terminé",
+        "role": "group"
+      },
+      "contains": "Appeler le client"
+    }
+  ]
+}

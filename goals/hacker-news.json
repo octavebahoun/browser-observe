@@ -1,0 +1,50 @@
+{
+  "name": "Hacker News : derniers articles et page suivante",
+  "timeout_ms": 10000,
+  "steps": [
+    {
+      "do": "goto",
+      "url": "https://news.ycombinator.com"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "new",
+        "role": "link",
+        "exact": true
+      },
+      "expect": {
+        "url": "newest"
+      }
+    },
+    {
+      "do": "scroll",
+      "to": "bottom"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "More",
+        "role": "link"
+      },
+      "expect": {
+        "url": "next="
+      },
+      "alternates": [
+        {
+          "text": "More"
+        }
+      ]
+    },
+    {
+      "do": "back",
+      "expect": {
+        "url": "newest"
+      }
+    },
+    {
+      "do": "assert_text",
+      "contains": "Hacker News"
+    }
+  ]
+}

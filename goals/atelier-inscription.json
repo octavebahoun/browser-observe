@@ -1,0 +1,124 @@
+{
+  "name": "Atelier : inscription complète",
+  "handlers": [
+    {
+      "label": "bannière cookies",
+      "when": {
+        "element": {
+          "name": "Tout accepter",
+          "role": "button"
+        }
+      },
+      "do": {
+        "do": "click",
+        "target": {
+          "name": "Tout accepter",
+          "role": "button"
+        }
+      }
+    }
+  ],
+  "steps": [
+    {
+      "do": "goto",
+      "url": "http://localhost:8810/"
+    },
+    {
+      "do": "fill",
+      "target": "Nom complet",
+      "text": "Alice Martin"
+    },
+    {
+      "do": "fill",
+      "target": {
+        "name": "Email",
+        "role": "textbox"
+      },
+      "text": "alice@"
+    },
+    {
+      "do": "press",
+      "key": "Enter",
+      "target": {
+        "name": "Email",
+        "role": "textbox"
+      },
+      "expect": {
+        "text": "Adresse email invalide"
+      },
+      "label": "Entrée → validation refuse l'email"
+    },
+    {
+      "do": "fill",
+      "target": {
+        "name": "Email",
+        "role": "textbox"
+      },
+      "text": "alice@exemple.fr"
+    },
+    {
+      "do": "select",
+      "target": {
+        "name": "Pays",
+        "role": "combobox"
+      },
+      "option": "Sénégal"
+    },
+    {
+      "do": "select",
+      "target": {
+        "name": "Formule"
+      },
+      "option": "Pro"
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "J'accepte les conditions"
+      }
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "Recevoir la newsletter"
+      }
+    },
+    {
+      "do": "check",
+      "target": {
+        "name": "Chaque semaine",
+        "role": "radio"
+      }
+    },
+    {
+      "do": "upload",
+      "target": {
+        "name": "Justificatif",
+        "role": "file"
+      },
+      "path": "${GOAL_DIR}/fichiers/justificatif.txt"
+    },
+    {
+      "do": "assert_text",
+      "target": {
+        "id": "fichier-info"
+      },
+      "contains": "justificatif.txt (50 o)",
+      "alternates": []
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Envoyer l'inscription",
+        "role": "button"
+      },
+      "expect": {
+        "text": "inscription enregistrée"
+      }
+    },
+    {
+      "do": "assert_text",
+      "contains": "Sénégal, Pro, semaine, newsletter oui, pièce : justificatif.txt"
+    }
+  ]
+}

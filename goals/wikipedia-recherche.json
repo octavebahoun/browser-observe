@@ -1,0 +1,69 @@
+{
+  "name": "Wikipédia : chercher Rust et lire l'article",
+  "timeout_ms": 10000,
+  "steps": [
+    {
+      "do": "goto",
+      "url": "https://fr.wikipedia.org/wiki/Accueil"
+    },
+    {
+      "do": "fill",
+      "target": {
+        "role": "searchbox",
+        "name": "Rechercher"
+      },
+      "text": "Rust (langage)"
+    },
+    {
+      "do": "press",
+      "key": "Enter",
+      "target": {
+        "role": "searchbox"
+      },
+      "expect": {
+        "url": "Rust",
+        "title": "Rust"
+      }
+    },
+    {
+      "do": "assert_text",
+      "contains": "langage de programmation"
+    },
+    {
+      "do": "assert_extract",
+      "selector": ".infobox_v3, .infobox",
+      "max": 20,
+      "contains": "Paradigmes",
+      "label": "infobox : ligne Paradigmes"
+    },
+    {
+      "do": "click",
+      "target": {
+        "name": "Histoire",
+        "role": "link"
+      },
+      "alternates": [
+        {
+          "href": "#Histoire"
+        }
+      ],
+      "expect": {
+        "url": "#Histoire"
+      }
+    },
+    {
+      "do": "assert_text",
+      "target": {
+        "role": "heading",
+        "name": "Histoire"
+      },
+      "contains": "Histoire"
+    },
+    {
+      "do": "back",
+      "expect": {
+        "title": "Rust"
+      }
+    }
+  ]
+}
