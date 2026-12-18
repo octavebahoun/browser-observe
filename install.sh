@@ -48,5 +48,6 @@ done
 
 echo "Hôte installé : $TARGET"
 echo "Recharge l'extension dans chrome://extensions : le service worker ouvre"
-echo "le pont TCP sur ${ADDR:-127.0.0.1:8766} (test : echo '{\"type\":\"ping\"}' | nc -q1 127.0.0.1 8766)."
+echo "le pont TCP sur ${ADDR:-127.0.0.1:8766}. Chaque connexion commence par"
+echo "{\"type\":\"auth\",\"token\":\"...\"} (jeton : ~/.local/share/browser-observe/token)."
 echo "Le popup marche toujours : clique l'icône sur une page."

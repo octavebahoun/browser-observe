@@ -9,6 +9,7 @@
 // (Native Messaging ↔ commandes), router.rs (requêtes), server.rs (TCP).
 
 mod actions;
+mod auth;
 mod base64;
 mod bridge;
 mod config;
@@ -49,14 +50,30 @@ fn answer(buf: &[u8]) -> Value {
 fn run_bridge(addr: String) -> ! {
     let bridge = Arc::new(bridge::Bridge::new(io::stdout()));
     let b = bridge.clone();
+    let token_file = auth::token_path(
+        std::env::var("BROWSER_OBSERVE_TOKEN_FILE").ok(),
+        std::env::var("HOME").ok(),
+    );
     std::thread::spawn(move || {
+        // Jeton neuf à chaque démarrage ; sans lui, le pont ne s'ouvre pas.
+        let token = match auth::new_token()
+            .and_then(|t| auth::write_token(&token_file, &t).map(|_| t))
+        {
+            Ok(t) => Arc::new(t),
+            Err(e) => {
+                let e = format!("jeton impossible ({}): {e}", token_file.display());
+                eprintln!("[browser-observe] {e}");
+                b.send(&json!({"type": "bridge_status", "ok": false, "addr": addr, "error": e}));
+                return;
+            }
+        };
         let listener = server::bind_retry(&addr, |e| {
             eprintln!("[browser-observe] {e}");
             b.send(&json!({"type": "bridge_status", "ok": false, "addr": addr, "error": e}));
         });
         eprintln!("[browser-observe] pont TCP sur {addr}");
         b.send(&json!({"type": "bridge_status", "ok": true, "addr": addr}));
-        server::serve(listener, b);
+        server::serve(listener, b, token);
     });
     let k = bridge.clone();
     std::thread::spawn(move || loop {
