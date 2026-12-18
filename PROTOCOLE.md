@@ -5,7 +5,17 @@ Serveur local : TCP `127.0.0.1:8766` (`BROWSER_OBSERVE_ADDR` pour changer ;
 Une requête JSON **sur une seule ligne** → une réponse JSON sur une ligne.
 Plusieurs requêtes possibles sur la même connexion.
 
-    echo '{"type":"ping"}' | nc -q1 127.0.0.1 8766
+**Sécurité — jeton obligatoire.** La première ligne de chaque connexion doit
+être `{"type":"auth","token":"…"}` → `{"type":"auth","ok":true}`. Le jeton
+(64 caractères hex) est tiré au hasard à chaque démarrage du pont et écrit
+dans `~/.local/share/browser-observe/token` (fichier 0600, dossier 0700 ;
+`BROWSER_OBSERVE_TOKEN_FILE` pour changer). Relire le fichier à chaque
+connexion. Mauvais jeton, requête HTTP (un `fetch()` lancé par un site web
+vers 127.0.0.1) ou ligne JSON invalide : réponse d'erreur et connexion fermée,
+rien n'est exécuté.
+
+    T=$(cat ~/.local/share/browser-observe/token)
+    printf '%s\n' "{\"type\":\"auth\",\"token\":\"$T\"}" '{"type":"ping"}' | nc -q1 127.0.0.1 8766
 
 ## Qui ouvre le port
 
@@ -37,6 +47,7 @@ client TCP ──ligne JSON──▶ hôte Rust ──Native Messaging──▶ 
 
 | type | rôle |
 |---|---|
+| `auth` | première ligne obligatoire : `{"type":"auth","token":"…"}` → `{"type":"auth","ok":true}` |
 | `ping` | test de vie → `{"type":"pong","server":"browser-observe"}` |
 | `observe` | arbre texte de l'onglet actif (`scope` : `viewport` par défaut, `full_page`) |
 | `act` | une action (`"action":"click"`…) |

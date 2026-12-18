@@ -71,8 +71,12 @@ Dès que l'extension est chargée, son service worker lance l'hôte, qui écoute
 sur `127.0.0.1:8766` (une requête JSON par ligne). Détail complet des requêtes
 et des 35 actions : [PROTOCOLE.md](PROTOCOLE.md).
 
-    echo '{"type":"ping"}' | nc -q1 127.0.0.1 8766
-    printf '%s\n' '{"type":"goto","url":"fr.wikipedia.org"}' '{"type":"observe"}' | nc -q3 127.0.0.1 8766
+Chaque connexion commence par le jeton lu dans
+`~/.local/share/browser-observe/token` (sinon elle est fermée) :
+
+    T=$(cat ~/.local/share/browser-observe/token)
+    printf '%s\n' "{\"type\":\"auth\",\"token\":\"$T\"}" '{"type":"ping"}' | nc -q1 127.0.0.1 8766
+    printf '%s\n' "{\"type\":\"auth\",\"token\":\"$T\"}" '{"type":"goto","url":"fr.wikipedia.org"}' '{"type":"observe"}' | nc -q3 127.0.0.1 8766
 
 ## Installation
 
