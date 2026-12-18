@@ -1,7 +1,8 @@
 # agent — boucle de décision sans IA (branche feat/boucle-decision)
 
 `src/bin/agent/` est un second binaire du crate. Il parle au pont
-browser-observe (TCP 127.0.0.1:8766, lignes JSON, voir PROTOCOLE.md) et
+browser-observe (TCP 127.0.0.1:8766, lignes JSON, jeton lu dans
+`~/.local/share/browser-observe/token`, voir PROTOCOLE.md) et
 exécute des **objectifs** écrits en JSON. Aucun modèle d'IA, aucune API
 payante : uniquement des règles en Rust, toujours le même résultat pour
 la même page.
